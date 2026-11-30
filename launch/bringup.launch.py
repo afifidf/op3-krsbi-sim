@@ -12,8 +12,10 @@ dan /vision/bola_posisi, jadi GoNasional cukup:
 (trigonocak dan vision tidak perlu dijalankan.)
 
 Dengan vision:=yolo, /obj_detect tidak dikirim ball_tracker tapi oleh detektor tim
-(GoNasional vision), yang ikut dijalankan kalau model:= diisi:
+(GoNasional vision). Model default `sim_krsbi` (GoNasional/model/sim_krsbi_openvino_model,
+dilatih di lapangan KRSBI Webots). model:= bisa nama model di GoNasional/model atau folder:
     ros2 launch aroc_sim_bridge bringup.launch.py vision:=yolo model:=<model_openvino_dir>
+    ros2 launch aroc_sim_bridge bringup.launch.py vision:=yolo model:=none   # tanpa node YOLO
 Jarak dan sisi bola tetap dari ground truth.
 """
 
@@ -166,13 +168,15 @@ def _launch_setup(context):
             },
         ))
 
-    if vision == 'yolo' and model:
+    if vision == 'yolo' and model not in ('', 'none'):
         try:
-            get_package_share_directory('GoNasional')
+            gonasional_pkg = get_package_share_directory('GoNasional')
         except Exception:
             raise RuntimeError(
                 "package 'GoNasional' tidak ditemukan; source dulu workspace-nya: "
                 'source ~/SKRIPSI/BismilahNasional/install/local_setup.bash')
+        if not os.path.isdir(model):   # nama model, mis. sim_krsbi
+            model = os.path.join(gonasional_pkg, 'model', model + '_openvino_model')
         if not os.path.isfile(os.path.join(model, 'metadata.yaml')):
             raise RuntimeError(f'folder model OpenVINO tidak valid (tanpa metadata.yaml): {model}')
         actions.append(Node(
@@ -211,8 +215,9 @@ def generate_launch_description():
         # 16:9 seperti C920 robot (1280x720); main_vision memampatkan ke 450x337
         # sama seperti di robot. Resolusi lebih kecil supaya render Webots ringan.
         DeclareLaunchArgument(
-            'model', default_value='',
-            description='Folder model OpenVINO; dengan vision:=yolo menjalankan GoNasional vision.'),
+            'model', default_value='sim_krsbi',
+            description="Model YOLO untuk vision:=yolo: nama di GoNasional/model, folder "
+                        "OpenVINO, atau 'none' (tanpa node YOLO)."),
         DeclareLaunchArgument(
             'vision_fps', default_value='8',
             description='Batas FPS YOLO (0 = tiap frame). YOLO berebut CPU dengan Webots.'),

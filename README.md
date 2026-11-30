@@ -105,8 +105,13 @@ Kamera simulasi dibuat 16:9 (default 640×360, `cam_width`/`cam_height`) seperti
 (1280×720), supaya `main_vision` memampatkannya ke 450×337 dengan distorsi yang sama.
 
 ```bash
+ros2 launch aroc_sim_bridge bringup.launch.py vision:=yolo                        # model sim_krsbi
 ros2 launch aroc_sim_bridge bringup.launch.py vision:=yolo model:=<folder_model_openvino>
 ```
+
+Model default `sim_krsbi` ada di `GoNasional/model/sim_krsbi_openvino_model` (dilatih dari
+dataset `sim_krsbi`, lihat "Lapangan KRSBI"). `model:=` juga menerima nama model lain di
+folder itu, atau `none` untuk kamera tanpa node YOLO.
 
 Dengan `vision:=yolo`, `/obj_detect` berasal dari `GoNasional vision`. Jarak dan sisi bola
 tetap dari ground truth. `imgsz` dibaca dari `metadata.yaml` model, karena model OpenVINO
@@ -195,7 +200,7 @@ Dengan model YOLO yang mengenali landmark, lokalisasi GoNasional memakai tiang g
 titik penalti, titik tengah, dan sudut lapangan dari kamera, bukan ground truth:
 
 ```bash
-ros2 launch aroc_sim_bridge bringup.launch.py gui:=false vision:=yolo model:=<folder_model>
+ros2 launch aroc_sim_bridge bringup.launch.py gui:=false vision:=yolo
 ros2 launch GoNasional aroc_soccer.launch.py sim:=true referee:=false landmarks:=vision
 ```
 
