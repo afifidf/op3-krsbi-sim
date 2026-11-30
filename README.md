@@ -214,6 +214,11 @@ Hasil di laptop:
 - Model `sim_multi`: offset median error 4 cm; kidnap, 5 dari 6 pose pulih dalam 9–40 s.
 - Model `sim_robot` (6 kelas): offset median 9 cm; kidnap `--dwell 120`, 6 dari 6 pulih
   dalam 0–45 s, error median 9 cm. Sim berjalan 0.25x karena YOLO, jadi dwell diperpanjang.
+- Model `model_krsbi` (6 kelas, dilatih dari `sim_krsbi` di lapangan KRSBI), `--dwell 120`:
+  offset median 4 cm, p90 6 cm, semua pose pulih dalam 3–24 s. Kidnap 5 dari 6 pulih dalam
+  1–65 s, error median 4 cm. Pose (-2.5, 0) gagal (error 1.1 m, yaw 25°): dari situ kamera
+  hanya melihat titik tengah, dan satu titik tidak cukup untuk menentukan posisi dan arah
+  sekaligus karena robot diam (`behavior:=false`).
   Model ini juga tidak lagi melihat kaki robot sendiri sebagai bola.
 
 Pose yang tidak melihat landmark sama sekali tidak bisa pulih, dan statusnya turun ke
@@ -269,10 +274,22 @@ Semua ukuran adalah field proto, jadi bisa disesuaikan setelah lapangan asli diu
 yang sama ada di `GoNasional/config/soccer.yaml` (`field.*`), sehingga simulasi dan robot
 memakai satu model lapangan. `dataset_gen` juga memakai geometri ini.
 
-Model YOLO `sim_robot` (dilatih di lapangan lama dengan tiang silinder dan bola RoboCup)
-masih mendeteksi bola oranye (conf 0.86–0.88) dan tiang persegi (0.7–0.85). Titik penalti
-lebih lemah (0.3–0.4). Untuk hasil terbaik, buat ulang dataset dengan `dataset_gen` lalu
-latih ulang.
+Model YOLO untuk lapangan ini dilatih dari dataset `sim_krsbi` (5000 gambar, `--seed 1`).
+mAP50 di val `sim_krsbi` (500 gambar):
+
+| Kelas | `sim_robot` (lapangan lama) | `model_krsbi` |
+|---|---|---|
+| bola | 0.98 | 0.99 |
+| tiang_gawang | 0.40 | 0.97 |
+| titik_penalti | 0.64 | 0.99 |
+| titik_tengah | 0.75 | 0.95 |
+| sudut_lapangan | 0.41 | 0.83 |
+| robot | 0.95 | 0.98 |
+| semua | 0.69 | 0.95 |
+
+Val berasal dari generator yang sama dengan data latih, jadi angka ini optimistis.
+`vision_eval` bola sama untuk keduanya: 13 dari 15 posisi (dua posisi 0.5 m ±20° gagal karena
+bola terpotong tepi bawah gambar).
 
 ## Catatan
 
