@@ -1,0 +1,48 @@
+#VRML_SIM R2025a utf8
+# Orange leather ball of KRSBI Humanoid (Buku Pedoman KRI 2023/2024): about
+# 43 cm circumference, so radius 0.0685 m. Mass and damping as Webots'
+# RobocupSoccerBall size 1 (0.205 kg), whose rolling matches the old world.
+
+PROTO KrsbiBall [
+  field SFVec3f    translation  0 0 0.0685
+  field SFRotation rotation     0 0 1 0
+  field SFString   name         "krsbi ball"
+  field SFFloat    radius       0.0685
+  field SFFloat    mass         0.205
+  field SFColor    color        1 0.42 0.05
+]
+{
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    model "soccer ball"
+    children [
+      Shape {
+        appearance PBRAppearance {
+          baseColor IS color
+          roughness 0.55
+          metalness 0
+        }
+        geometry Sphere {
+          radius IS radius
+          subdivision 3
+        }
+      }
+    ]
+    contactMaterial "robocup soccer ball"
+    boundingObject Sphere {
+      radius IS radius
+      subdivision 3
+    }
+    physics Physics {
+      mass IS mass
+      density -1
+      centerOfMass [ -0.0001 0 0 ]
+      damping Damping {
+        linear 0.77
+        angular 0.77
+      }
+    }
+  }
+}

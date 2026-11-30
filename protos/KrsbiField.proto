@@ -1,0 +1,292 @@
+#VRML_SIM R2025a utf8
+# template language: javascript
+# KRSBI Humanoid soccer field (Buku Pedoman KRI 2023/2024, Tabel 2).
+# Field 9 x 6 m inside the lines, 0.7 m border, 8 cm white lines,
+# goals 2.6 m wide x 1.8 m high x 0.6 m deep with 10 cm square white posts,
+# a single goal area 1 x 5 m, penalty marks 2.1 m from the goal line and a
+# 1.5 m center circle. Goal width is measured between post centers, the same
+# convention as GoNasional `field.goal_width`. Mark shape (plus, 20 x 6 cm) is
+# not given in the rules and is an assumption.
+# Origin at the center mark, +x toward the goal at x = +length/2, z up.
+
+PROTO KrsbiField [
+  field SFVec3f    translation           0 0 0
+  field SFRotation rotation              0 0 1 0
+  field SFString   name                  "krsbi field"
+  field SFFloat    length                9.0
+  field SFFloat    width                 6.0
+  field SFFloat    border                0.7
+  field SFFloat    lineWidth             0.08
+  field SFFloat    goalWidth             2.6
+  field SFFloat    goalHeight            1.8
+  field SFFloat    goalDepth             0.6
+  field SFFloat    postWidth             0.10
+  field SFFloat    goalAreaLength        1.0
+  field SFFloat    goalAreaWidth         5.0
+  field SFFloat    penaltyMarkDistance   2.1
+  field SFFloat    centerCircleDiameter  1.5
+  field SFFloat    markSize              0.20
+  field SFFloat    markWidth             0.06
+  field SFColor    turfColor             1 1 1
+  field SFString   contactMaterial       "default"
+]
+{
+  %<
+    const L = fields.length.value;
+    const W = fields.width.value;
+    const B = fields.border.value;
+    const lw = fields.lineWidth.value;
+    const gw = fields.goalWidth.value;
+    const gh = fields.goalHeight.value;
+    const gd = fields.goalDepth.value;
+    const pw = fields.postWidth.value;
+    const gal = fields.goalAreaLength.value;
+    const gaw = fields.goalAreaWidth.value;
+    const pm = fields.penaltyMarkDistance.value;
+    const cr = fields.centerCircleDiameter.value / 2.0;
+    const ms = fields.markSize.value;
+    const mw = fields.markWidth.value;
+    const hl = L / 2.0;
+    const hw = W / 2.0;
+    const lz = 0.002;           // lines just above the turf
+    // Line segments [cx, cy, sx, sy]: boxes lying on the floor.
+    const lines = [];
+    lines.push([0, hw, L + lw, lw]);              // touch lines
+    lines.push([0, -hw, L + lw, lw]);
+    lines.push([hl, 0, lw, W + lw]);              // goal lines
+    lines.push([-hl, 0, lw, W + lw]);
+    lines.push([0, 0, lw, W]);                    // halfway line
+    for (const s of [-1, 1]) {
+      const x = s * (hl - gal);
+      lines.push([x, 0, lw, gaw + lw]);                          // goal area front
+      lines.push([s * (hl - gal / 2.0), gaw / 2.0, gal, lw]);    // goal area sides
+      lines.push([s * (hl - gal / 2.0), -gaw / 2.0, gal, lw]);
+      const px = s * (hl - pm);                                  // penalty marks
+      lines.push([px, 0, ms, mw]);
+      lines.push([px, 0, mw, ms]);
+    }
+    lines.push([0, 0, ms, mw]);                   // center mark
+    lines.push([0, 0, mw, ms]);
+    // Center circle as short chords, rotated individually.
+    const nseg = 64;
+    const arcs = [];
+    for (let i = 0; i < nseg; ++i) {
+      const a = (i + 0.5) * 2.0 * Math.PI / nseg;
+      const chord = 2.0 * cr * Math.sin(Math.PI / nseg) + 0.01;
+      arcs.push([cr * Math.cos(a), cr * Math.sin(a), a + Math.PI / 2.0, chord]);
+    }
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    contactMaterial IS contactMaterial
+    children [
+      Shape {
+        appearance PBRAppearance {
+          baseColor IS turfColor
+          baseColorMap ImageTexture {
+            url [ "textures/turf.jpg" ]
+          }
+          textureTransform TextureTransform {
+            scale %<= (L + 2 * B) / 1.0 >% %<= (W + 2 * B) / 1.0 >%
+          }
+          roughness 1
+          metalness 0
+        }
+        geometry Plane {
+          size %<= L + 2 * B >% %<= W + 2 * B >%
+        }
+      }
+      DEF LINES Group {
+        children [
+          %< for (const [i, [x, y, sx, sy]] of lines.entries()) { >%
+          Pose {
+            translation %<= x >% %<= y >% %<= lz >%
+            children [
+              Shape {
+                %< if (i === 0) { >%
+                appearance DEF WHITE_LINE PBRAppearance {
+                  baseColor 0.95 0.95 0.95
+                  roughness 0.9
+                  metalness 0
+                }
+                %< } else { >%
+                appearance USE WHITE_LINE
+                %< } >%
+                geometry Box {
+                  size %<= sx >% %<= sy >% 0.002
+                }
+              }
+            ]
+          }
+          %< } >%
+          %< for (const [x, y, a, c] of arcs) { >%
+          Pose {
+            translation %<= x >% %<= y >% %<= lz + 0.0008 >%
+            rotation 0 0 1 %<= a >%
+            children [
+              Shape {
+                appearance USE WHITE_LINE
+                geometry Box {
+                  size %<= c >% %<= lw >% 0.002
+                }
+              }
+            ]
+          }
+          %< } >%
+        ]
+      }
+      %< for (const s of [-1, 1]) {
+           const gx = s * hl;                 // posts stand on the goal line
+           const bx = s * (hl + gd);          // back of the goal
+           const py = gw / 2.0;
+      >%
+      Solid {
+        name "goal %<= s > 0 ? 'positive' : 'negative' >%"
+        children [
+          %< for (const y of [-py, py]) { >%
+          Pose {
+            translation %<= gx >% %<= y >% %<= gh / 2.0 >%
+            children [
+              Shape {
+                %< if (s === -1 && y < 0) { >%
+                appearance DEF GOAL_WHITE PBRAppearance {
+                  baseColor 1 1 1
+                  roughness 0.6
+                  metalness 0
+                }
+                %< } else { >%
+                appearance USE GOAL_WHITE
+                %< } >%
+                geometry Box {
+                  size %<= pw >% %<= pw >% %<= gh >%
+                }
+              }
+            ]
+          }
+          %< } >%
+          Pose {
+            translation %<= gx >% 0 %<= gh + pw / 2.0 >%
+            children [
+              Shape {
+                appearance USE GOAL_WHITE
+                geometry Box {
+                  size %<= pw >% %<= gw + pw >% %<= pw >%
+                }
+              }
+            ]
+          }
+          %< for (const y of [-py, py]) { >%
+          Pose {
+            translation %<= (gx + bx) / 2.0 >% %<= y >% 0.02
+            children [
+              Shape {
+                %< if (s === -1 && y < 0) { >%
+                appearance DEF GOAL_FRAME PBRAppearance {
+                  baseColor 0.85 0.85 0.85
+                  roughness 0.6
+                  metalness 0
+                }
+                %< } else { >%
+                appearance USE GOAL_FRAME
+                %< } >%
+                geometry Box {
+                  size %<= gd >% 0.04 0.04
+                }
+              }
+            ]
+          }
+          %< } >%
+          Pose {
+            translation %<= bx >% 0 0.02
+            children [
+              Shape {
+                appearance USE GOAL_FRAME
+                geometry Box {
+                  size 0.04 %<= gw >% 0.04
+                }
+              }
+            ]
+          }
+          Pose {
+            translation %<= bx >% 0 %<= gh / 2.0 >%
+            children [
+              Shape {
+                %< if (s === -1) { >%
+                appearance DEF NET PBRAppearance {
+                  baseColor 0.75 0.75 0.75
+                  transparency 0.6
+                  roughness 1
+                  metalness 0
+                }
+                %< } else { >%
+                appearance USE NET
+                %< } >%
+                geometry Box {
+                  size 0.01 %<= gw >% %<= gh >%
+                }
+              }
+            ]
+          }
+          %< for (const y of [-py, py]) { >%
+          Pose {
+            translation %<= (gx + bx) / 2.0 >% %<= y >% %<= gh / 2.0 >%
+            children [
+              Shape {
+                appearance USE NET
+                geometry Box {
+                  size %<= gd >% 0.01 %<= gh >%
+                }
+              }
+            ]
+          }
+          %< } >%
+        ]
+        boundingObject Group {
+          children [
+            %< for (const y of [-py, py]) { >%
+            Pose {
+              translation %<= gx >% %<= y >% %<= gh / 2.0 >%
+              children [
+                Box {
+                  size %<= pw >% %<= pw >% %<= gh >%
+                }
+              ]
+            }
+            Pose {
+              translation %<= (gx + bx) / 2.0 >% %<= y >% %<= gh / 2.0 >%
+              children [
+                Box {
+                  size %<= gd >% 0.01 %<= gh >%
+                }
+              ]
+            }
+            %< } >%
+            Pose {
+              translation %<= gx >% 0 %<= gh + pw / 2.0 >%
+              children [
+                Box {
+                  size %<= pw >% %<= gw + pw >% %<= pw >%
+                }
+              ]
+            }
+            Pose {
+              translation %<= bx >% 0 %<= gh / 2.0 >%
+              children [
+                Box {
+                  size 0.01 %<= gw >% %<= gh >%
+                }
+              ]
+            }
+          ]
+        }
+      }
+      %< } >%
+    ]
+    boundingObject Plane {
+      size %<= L + 2 * B >% %<= W + 2 * B >%
+    }
+    locked TRUE
+  }
+}

@@ -6,7 +6,8 @@ Package ROS 2: `aroc_sim_bridge` (ROS 2 Jazzy, Webots R2025a).
 
 Isinya:
 
-- **Lapangan 9 × 6 m** dengan dua gawang dan bola RoboCup (proto resmi Webots).
+- **Lapangan KRSBI Humanoid** sesuai Buku Pedoman KRI 2023/2024 (Tabel 2), proto sendiri
+  `protos/KrsbiField.proto` dan bola oranye `protos/KrsbiBall.proto`. Lihat "Lapangan KRSBI".
 - **Framework ROBOTIS asli** (`op3_manager` mode simulasi). Topic `/robotis/...` yang dipakai
   (walking, action, head control) sama persis dengan di robot.
 - **`imu_yaw_bridge`**: mengisi `/robotis/open_cr/imu` dan `/robotis/open_cr/yaw` (derajat)
@@ -38,8 +39,8 @@ source install/setup.bash
 export WEBOTS_HOME=/usr/local/webots
 ```
 
-Webots R2025a dipasang terpisah. Proto lapangan dan bola diunduh otomatis saat world dibuka
-pertama kali, jadi butuh internet.
+Webots R2025a dipasang terpisah. Proto lapangan dan bola ada di repo ini. Proto lain (robot
+OP3, langit, dan material) diunduh Webots saat world dibuka pertama kali, jadi butuh internet.
 
 ## Menjalankan
 
@@ -161,7 +162,7 @@ lalu di-cache). Sekitar 10% gambar tanpa bola (`--neg-ratio`).
 
 - Gambar JPG 450×337, dimampatkan dari kamera 16:9 seperti `main_vision` di robot
   (`--no-squash` untuk 640×360).
-- Kotak = titik 3D objek yang diproyeksikan (permukaan bola, silinder tiang, kotak tetap di
+- Kotak = titik 3D objek yang diproyeksikan (permukaan bola, tiang persegi, kotak tetap di
   lantai untuk tanda garis), dipotong di tepi gambar. Objek yang terlihat kurang dari 40%
   (`--min-visible`) atau lebih kecil dari 4 px (`--min-px`) tidak dilabel.
 - Oklusi tidak dihitung: tanda di belakang bola atau tiang di balik jaring tetap dilabel.
@@ -235,12 +236,43 @@ Vision memakai ground truth, dan kamera tidak dirender (`camera_period_ms: 0`, p
 di atas). Tanpa patch, render kamera 3 robot tiap 8 ms membuat simulasi turun ke 0.15x
 waktu nyata. Robot jatuh karena op3_manager memakai jam nyata. Dengan patch: 0.6–0.75x.
 
-Hasil 6 menit di laptop:
+Hasil 6 menit di laptop (lapangan lama, sebelum KrsbiField):
 - Peran: pemain 1 kiper 100%, pemain 2 striker 97%, pemain 3 defender 96%
   (sisanya striker sementara pemain 2 bangun).
 - Dua striker sekaligus 0% dari sampel, tanpa striker 1%.
 - Bola masuk gawang lawan setelah 206 s.
 - Error lokalisasi median 1–6 cm, p90 maksimum 15 cm.
+
+Hasil 5 menit di lapangan KRSBI:
+- Peran: pemain 1 kiper 100%, pemain 2 striker 100%, pemain 3 defender (sesekali striker).
+- Dua striker sekaligus 0%, tanpa striker 0%.
+- Dua gol (170 s dan 260 s). Pemain 2 sempat jatuh sekali.
+- Error lokalisasi median 2 / 4 / 7 cm, p90 4 / 14 / 19 cm.
+
+## Lapangan KRSBI
+
+`KrsbiField.proto` mengikuti Buku Pedoman KRI 2023 Tabel 2 (2024 sama):
+
+| Bagian | Ukuran |
+|---|---|
+| Lapangan (dalam garis) | 9 × 6 m, area luar 0.7 m |
+| Garis | putih, 8 cm |
+| Gawang | lebar 2.6 m (antar pusat tiang), tinggi 1.8 m, dalam 0.6 m |
+| Tiang | kayu persegi putih 10 cm |
+| Area gawang | satu kotak 1 × 5 m |
+| Titik penalti | 2.1 m dari garis gawang |
+| Lingkaran tengah | diameter 1.5 m |
+| Bola (`KrsbiBall`) | oranye, keliling sekitar 43 cm (jari-jari 0.0685 m) |
+
+Bentuk tanda penalti dan tengah (plus 20 × 6 cm) tidak diatur di pedoman, jadi itu asumsi.
+Semua ukuran adalah field proto, jadi bisa disesuaikan setelah lapangan asli diukur. Ukuran
+yang sama ada di `GoNasional/config/soccer.yaml` (`field.*`), sehingga simulasi dan robot
+memakai satu model lapangan. `dataset_gen` juga memakai geometri ini.
+
+Model YOLO `sim_robot` (dilatih di lapangan lama dengan tiang silinder dan bola RoboCup)
+masih mendeteksi bola oranye (conf 0.86–0.88) dan tiang persegi (0.7–0.85). Titik penalti
+lebih lemah (0.3–0.4). Untuk hasil terbaik, buat ulang dataset dengan `dataset_gen` lalu
+latih ulang.
 
 ## Catatan
 
@@ -253,5 +285,5 @@ Hasil 6 menit di laptop:
 - **trigonocak.** Jangan jalankan bersamaan dengan sumber `/vision/bola_cx_cy`, karena
   keduanya menulis ke `/vision/hasil_servo`.
 
-Lisensi Apache-2.0. Proto robot dan framework milik ROBOTIS, proto lapangan dan bola milik
-Cyberbotics, diunduh dari repo masing-masing dan tidak disertakan di sini.
+Lisensi Apache-2.0. Proto robot dan framework milik ROBOTIS dan tidak disertakan di sini.
+Proto lapangan dan bola KRSBI dibuat untuk repo ini.

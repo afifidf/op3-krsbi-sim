@@ -2,11 +2,11 @@
 
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/robotstadium/protos/RobotstadiumSoccerField.proto"
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/balls/protos/RobocupSoccerBall.proto"
+EXTERNPROTO "__PROTOS__/KrsbiField.proto"
+EXTERNPROTO "__PROTOS__/KrsbiBall.proto"
 EXTERNPROTO "__OP3_PROTO__"
 
-# Lapangan 9 x 6 m (ukuran KidSize/SPL), gawang di x = +-4.5 m.
+# Lapangan KRSBI Humanoid (Buku Pedoman KRI 2023/2024): 9 x 6 m, gawang 2.6 m di x = +-4.5 m.
 # Tiga OP3 satu tim untuk uji team play. Path proto, posisi bola, dan blok
 # RobotisOp3 + ball_tracker per robot diisi oleh team.launch.py.
 
@@ -27,9 +27,9 @@ TexturedBackground {
 }
 TexturedBackgroundLight {
 }
-RobotstadiumSoccerField {
+KrsbiField {
 }
-DEF BALL RobocupSoccerBall {
-  translation __BALL__ 0.07
+DEF BALL KrsbiBall {
+  translation __BALL__ 0.0685
 }
 __ROBOTS__

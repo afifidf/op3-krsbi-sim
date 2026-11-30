@@ -17,13 +17,14 @@ Robot OP3 (tanpa controller) ikut diacak: robot lain di lapangan, berdiri atau j
 (dilabel `robot`), dan badan robot sendiri tepat di bawah/belakang kamera seperti
 saat kepala menunduk (tidak dilabel). Tanpa contoh ini model menganggap kaki dan
 lengan robot sebagai bola.
-Geometri landmark mengikuti RobotstadiumSoccerField: lapangan 9 x 6 m, tiang di
-(+-4.55, +-0.8) tinggi 0.85 m, titik penalti 1.3 m dari garis gawang.
+Geometri landmark mengikuti KrsbiField (Buku Pedoman KRI 2023/2024): lapangan 9 x 6 m,
+tiang persegi 10 cm di (+-4.5, +-1.3) tinggi 1.8 m, titik penalti 2.1 m dari garis gawang,
+bola oranye radius 6.85 cm.
 
 Gambar disimpan 450x337 (dimampatkan dari 640x360, sama seperti main_vision
 memperlakukan C920 1280x720) kecuali --no-squash. Label YOLO dinormalisasi, jadi
 tidak berubah oleh resize. Bounding box = titik-titik 3D objek (permukaan bola,
-silinder tiang, kotak berukuran tetap di lantai untuk tanda garis) diproyeksikan,
+tiang persegi, kotak berukuran tetap di lantai untuk tanda garis) diproyeksikan,
 lalu dipotong di tepi gambar. Objek yang terlihat < --min-visible atau lebih kecil
 dari --min-px tidak dilabel.
 
@@ -43,7 +44,7 @@ import sys
 import time
 
 WORLD_NAME = 'dataset_field.wbt.in'
-BALL_RADIUS = 0.07          # RobocupSoccerBall size 1
+BALL_RADIUS = 0.0685        # KrsbiBall (keliling 43 cm)
 CAM_FOV = 1.3613            # rad, horizontal; sama dengan Camera di RobotisOp3.proto
 CAM_W, CAM_H = 640, 360
 OUT_W, OUT_H = 450, 337     # frame yang dipakai main_vision
@@ -54,8 +55,8 @@ ROBOT_STAND_Z = 0.25        # tinggi titik asal RobotisOp3 dengan lutut ditekuk 
 HEAD_CAM_OFFSET = (0.05, 0.0, 0.19)
 # Kotak pembatas OP3 berdiri lurus, di frame robot (x depan, y kiri, z atas dari titik asal).
 ROBOT_BOX = [(x, y, z) for x in (-0.09, 0.09) for y in (-0.16, 0.16) for z in (-0.279, 0.235)]
-GOAL_X, POST_Y, POST_RADIUS, POST_HEIGHT = 4.55, 0.8, 0.05, 0.85
-PENALTY_X = 4.5 - 1.3
+GOAL_X, POST_Y, POST_HALF, POST_HEIGHT = 4.5, 1.3, 0.05, 1.8   # KrsbiField
+PENALTY_X = 4.5 - 2.1
 FIELD_HALF_LENGTH, FIELD_HALF_WIDTH = 4.5, 3.0
 MARK_HALF = 0.10            # tanda penalti dan tengah (silang kecil)
 CORNER_HALF = 0.15          # sudut lapangan (pertemuan dua garis)
@@ -73,7 +74,8 @@ def _render_world(template):
     proto = os.path.join(get_package_share_directory('op3_webots_ros2'), 'protos',
                          'RobotisOp3.proto')
     with open(template) as f:
-        text = f.read().replace('__OP3_PROTO__', proto)
+        protos = os.path.join(get_package_share_directory('aroc_sim_bridge'), 'protos')
+        text = f.read().replace('__OP3_PROTO__', proto).replace('__PROTOS__', protos)
     out = tempfile.NamedTemporaryFile('w', suffix='_dataset_field.wbt', delete=False)
     out.write(text)
     out.close()
@@ -127,9 +129,9 @@ def _ground_square(x, y, half):
     return [(x + dx, y + dy, 0.0) for dx in (-half, half) for dy in (-half, half)]
 
 
-def _cylinder(x, y, radius, height, n=12):
-    return [(x + radius * math.cos(2 * math.pi * k / n), y + radius * math.sin(2 * math.pi * k / n), z)
-            for k in range(n) for z in (0.0, height)]
+def _square_post(x, y, half, height):
+    return [(x + dx, y + dy, z) for dx in (-half, half) for dy in (-half, half)
+            for z in (0.0, height)]
 
 
 def _landmarks():
@@ -137,7 +139,7 @@ def _landmarks():
     out = []
     for sx in (1, -1):
         for sy in (1, -1):
-            out.append((1, _cylinder(sx * GOAL_X, sy * POST_Y, POST_RADIUS, POST_HEIGHT)))
+            out.append((1, _square_post(sx * GOAL_X, sy * POST_Y, POST_HALF, POST_HEIGHT)))
             out.append((4, _ground_square(sx * FIELD_HALF_LENGTH, sy * FIELD_HALF_WIDTH,
                                           CORNER_HALF)))
         out.append((2, _ground_square(sx * PENALTY_X, 0.0, MARK_HALF)))

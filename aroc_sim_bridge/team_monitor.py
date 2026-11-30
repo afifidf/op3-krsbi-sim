@@ -22,7 +22,7 @@ from rclpy.executors import SingleThreadedExecutor
 from std_msgs.msg import String
 
 GOAL_X = 4.5
-GOAL_HALF_WIDTH = 0.8   # RobotstadiumSoccerField
+GOAL_HALF_WIDTH = 1.3   # KrsbiField (gawang 2.6 m)
 
 
 class RobotView:
@@ -122,7 +122,7 @@ def main():
                 parts.append(f'#{v.player} {v.role:<9} {v.motion:<10} {gt} err {err} bola {dball}')
                 if writer:
                     writer.writerow([f'{t:.1f}', v.player, v.role, v.motion,
-                                     *(v.gt[:3] if v.gt else ('', '', '')),
+                                     *((v.gt[0], v.gt[1], v.gt[3]) if v.gt else ('', '', '')),
                                      *(v.est[:2] if v.est else ('', '')),
                                      v.loc_state, *(ball if ball else ('', ''))])
             samples += 1

@@ -84,6 +84,7 @@ def _render_world(poses, ball):
                      for k, (x, y, theta) in enumerate(poses, start=1))
     with open(os.path.join(bridge_pkg, 'worlds', 'krsbi_team.wbt.in')) as f:
         world = (f.read().replace('__OP3_PROTO__', op3_proto)
+                 .replace('__PROTOS__', os.path.join(bridge_pkg, 'protos'))
                  .replace('__BALL__', f'{ball[0]} {ball[1]}')
                  .replace('__ROBOTS__', robots))
     out = tempfile.NamedTemporaryFile('w', suffix='_krsbi_team.wbt', delete=False)

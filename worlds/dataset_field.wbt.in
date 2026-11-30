@@ -2,8 +2,8 @@
 
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/robotstadium/protos/RobotstadiumSoccerField.proto"
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/balls/protos/RobocupSoccerBall.proto"
+EXTERNPROTO "__PROTOS__/KrsbiField.proto"
+EXTERNPROTO "__PROTOS__/KrsbiBall.proto"
 EXTERNPROTO "__OP3_PROTO__"
 
 # World untuk dataset_gen: lapangan 9 x 6 m, satu bola, dan kamera kinematik dengan
@@ -35,10 +35,10 @@ DEF SUN DirectionalLight {
   intensity 0.8
   castShadows TRUE
 }
-RobotstadiumSoccerField {
+KrsbiField {
 }
-DEF BALL RobocupSoccerBall {
-  translation 0.6 0 0.07
+DEF BALL KrsbiBall {
+  translation 0.6 0 0.0685
 }
 DEF CAMBOT Robot {
   translation 0 0 0.45

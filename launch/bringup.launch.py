@@ -43,6 +43,7 @@ def _render_field_world(cam_width, cam_height):
         get_package_share_directory('op3_webots_ros2'), 'protos', 'RobotisOp3.proto')
     with open(os.path.join(bridge_pkg, 'worlds', 'krsbi_field.wbt.in')) as f:
         world = (f.read().replace('__OP3_PROTO__', op3_proto)
+                 .replace('__PROTOS__', os.path.join(bridge_pkg, 'protos'))
                  .replace('__CAM_W__', str(cam_width))
                  .replace('__CAM_H__', str(cam_height)))
     out = tempfile.NamedTemporaryFile('w', suffix='_krsbi_field.wbt', delete=False)
