@@ -138,8 +138,8 @@ Kelas (urutannya tetap; 1–4 sama dengan jenis landmark lokalisasi GoNasional):
 | id | kelas | objek di simulasi |
 |----|-------|-------------------|
 | 0 | `bola` | bola |
-| 1 | `tiang_gawang` | tiang gawang (silinder, tanpa mistar) |
-| 2 | `titik_penalti` | tanda penalti, 1.3 m dari garis gawang |
+| 1 | `tiang_gawang` | tiang gawang (persegi 10 cm, tanpa mistar) |
+| 2 | `titik_penalti` | tanda penalti, 2.1 m dari garis gawang |
 | 3 | `titik_tengah` | tanda tengah lapangan |
 | 4 | `sudut_lapangan` | pertemuan garis di sudut lapangan |
 | 5 | `robot` | robot OP3 lain, berdiri atau jatuh |
