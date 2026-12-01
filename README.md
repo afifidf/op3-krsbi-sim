@@ -266,6 +266,10 @@ per robot, landmark lokalisasi dari kamera seperti di robot asli):
 ros2 launch aroc_sim_bridge team.launch.py gui:=false vision:=yolo   # model:=, vision_fps:=
 ```
 
+OpenVINO mode LATENCY memakai semua core, jadi tiga model sekaligus berebut CPU dengan Webots
+(load 37 di 8 core, robot jatuh dan gagal bangun karena op3_manager memakai jam nyata). Tiap
+node YOLO karena itu di-`taskset` ke satu core (`vision_cpus`, default tiga core terakhir).
+
 Hasil 6 menit (YOLO 2–4 FPS per robot di laptop):
 - Peran stabil: kiper 100%, striker 100%, defender 92%. Dua striker 0%, tanpa striker 0%.
 - Error lokalisasi median: kiper 10 cm, defender 24 cm, striker 98 cm (maksimum 2.4 m).
@@ -274,6 +278,18 @@ Hasil 6 menit (YOLO 2–4 FPS per robot di laptop):
   landmark (status UNCERTAIN separuh waktu) dan pose hanya dari odometri. Dengan landmark
   ground truth hal ini tidak terlihat (median 2–7 cm), karena landmark di FOV selalu
   "terdeteksi".
+
+Lirikan landmark striker (GoNasional `striker.glance_*`): tiap 8 s saat tidak TRACKING atau
+tidak terlokalisasi, selain itu tiap 15 s. Di dekat bola robot berhenti sebentar untuk
+melirik; lirikan mulai dari baris scan atas, lalu kepala kembali ke arah bola. Satu run 6 menit
+per versi, YOLO di-pin satu core per robot:
+
+| | Tanpa lirikan | Dengan lirikan |
+|---|---|---|
+| Error striker median / maks | 1.36 m / 4.78 m | 0.22 m / 0.61 m |
+| Sampel striker TRACKING | 1 / 36 | 29 / 36 |
+| Error kiper / defender median | 7 / 15 cm | 11 / 25 cm |
+| Bola terjauh (x) | 0.2 m | 1.9 m |
 
 ## Lapangan KRSBI
 

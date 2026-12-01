@@ -74,6 +74,12 @@ CAM_YOLO_W, CAM_YOLO_H = 640, 360
 BASIC_TIME_STEP_MS = 8
 
 
+def _default_vision_cpus():
+    """Tiga core terakhir, satu per robot (YOLO OpenVINO mengambil semua core)."""
+    n = os.cpu_count() or 1
+    return ','.join(str(c) for c in range(max(0, n - 3), n)) if n >= 6 else ''
+
+
 def _bringup_module():
     """Helper motion file dari bringup.launch.py (satu sumber untuk page tendang sim)."""
     path = os.path.join(get_package_share_directory('aroc_sim_bridge'),
@@ -115,6 +121,7 @@ def _launch_setup(context):
     yolo = vision == 'yolo'
     model = LaunchConfiguration('model').perform(context)
     vision_fps = float(LaunchConfiguration('vision_fps').perform(context))
+    vision_cpus = [c for c in LaunchConfiguration('vision_cpus').perform(context).split(',') if c]
     cam_w, cam_h = (CAM_YOLO_W, CAM_YOLO_H) if yolo else (CAM_W, CAM_H)
     # Kamera dirender secepat YOLO memakainya (kelipatan basicTimeStep), bukan tiap step.
     camera_period = 0
@@ -178,7 +185,8 @@ def _launch_setup(context):
                 }),
         ]
         if yolo:
-            actions.append(bringup.yolo_node(model, vision_fps, env=domain))
+            cpus = vision_cpus[(k - 1) % len(vision_cpus)] if vision_cpus else ''
+            actions.append(bringup.yolo_node(model, vision_fps, env=domain, cpus=cpus))
         if soccer:
             soccer_launch = os.path.join(get_package_share_directory('GoNasional'),
                                          'launch', 'aroc_soccer.launch.py')
@@ -214,6 +222,9 @@ def generate_launch_description():
                               description='Model YOLO (nama di GoNasional/model atau folder).'),
         DeclareLaunchArgument('vision_fps', default_value='4',
                               description='FPS kamera dan YOLO per robot pada vision:=yolo.'),
+        DeclareLaunchArgument('vision_cpus', default_value=_default_vision_cpus(),
+                              description="Core per robot untuk YOLO (taskset), mis. '5,6,7'; "
+                                          "kosong = tanpa pembatasan."),
         DeclareLaunchArgument('domain_base', default_value='10',
                               description='Robot k memakai ROS_DOMAIN_ID domain_base + k.'),
         OpaqueFunction(function=_launch_setup),

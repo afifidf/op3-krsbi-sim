@@ -93,11 +93,16 @@ def resolve_model(model):
     return model
 
 
-def yolo_node(model, vision_fps, env=None):
-    """GoNasional vision pada kamera kepala simulasi."""
+def yolo_node(model, vision_fps, env=None, cpus=''):
+    """GoNasional vision pada kamera kepala simulasi.
+
+    cpus: daftar core untuk taskset (mis. '6'). OpenVINO mode LATENCY memakai semua
+    core; beberapa model sekaligus saling berebut CPU dengan Webots.
+    """
     model = resolve_model(model)
     return Node(
         package='GoNasional',
+        prefix=f'taskset -c {cpus}' if cpus else None,
         executable='vision',
         output='screen',
         parameters=[{
