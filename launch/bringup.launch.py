@@ -78,6 +78,45 @@ def _model_imgsz(model_dir):
     return int(imgsz[0] if isinstance(imgsz, list) else imgsz)
 
 
+def resolve_model(model):
+    """Nama model di GoNasional/model (mis. sim_krsbi) atau folder OpenVINO -> folder."""
+    try:
+        gonasional_pkg = get_package_share_directory('GoNasional')
+    except Exception:
+        raise RuntimeError(
+            "package 'GoNasional' tidak ditemukan; source dulu workspace-nya: "
+            'source ~/SKRIPSI/BismilahNasional/install/local_setup.bash')
+    if not os.path.isdir(model):
+        model = os.path.join(gonasional_pkg, 'model', model + '_openvino_model')
+    if not os.path.isfile(os.path.join(model, 'metadata.yaml')):
+        raise RuntimeError(f'folder model OpenVINO tidak valid (tanpa metadata.yaml): {model}')
+    return model
+
+
+def yolo_node(model, vision_fps, env=None):
+    """GoNasional vision pada kamera kepala simulasi."""
+    model = resolve_model(model)
+    return Node(
+        package='GoNasional',
+        executable='vision',
+        output='screen',
+        parameters=[{
+            'model_path': model,
+            'show_window': False,
+            'imgsz': _model_imgsz(model),
+            'max_fps': vision_fps,
+        }],
+        remappings=[('/usb_cam_node/image_raw', '/robotis_op3/camera/image_raw')],
+        # NumPy 2.x di ~/.local menutupi NumPy 1.x sistem yang dipakai saat
+        # cv_bridge dan torch dikompilasi; dist-packages sistem didahulukan.
+        additional_env={
+            **(env or {}),
+            'PYTHONPATH': '/usr/lib/python3/dist-packages' + os.pathsep
+            + os.environ.get('PYTHONPATH', ''),
+        },
+    )
+
+
 def _launch_setup(context):
     gui = LaunchConfiguration('gui')
     world_name = LaunchConfiguration('world').perform(context)
@@ -169,34 +208,7 @@ def _launch_setup(context):
         ))
 
     if vision == 'yolo' and model not in ('', 'none'):
-        try:
-            gonasional_pkg = get_package_share_directory('GoNasional')
-        except Exception:
-            raise RuntimeError(
-                "package 'GoNasional' tidak ditemukan; source dulu workspace-nya: "
-                'source ~/SKRIPSI/BismilahNasional/install/local_setup.bash')
-        if not os.path.isdir(model):   # nama model, mis. sim_krsbi
-            model = os.path.join(gonasional_pkg, 'model', model + '_openvino_model')
-        if not os.path.isfile(os.path.join(model, 'metadata.yaml')):
-            raise RuntimeError(f'folder model OpenVINO tidak valid (tanpa metadata.yaml): {model}')
-        actions.append(Node(
-            package='GoNasional',
-            executable='vision',
-            output='screen',
-            parameters=[{
-                'model_path': model,
-                'show_window': False,
-                'imgsz': _model_imgsz(model),
-                'max_fps': vision_fps,
-            }],
-            remappings=[('/usb_cam_node/image_raw', '/robotis_op3/camera/image_raw')],
-            # NumPy 2.x di ~/.local menutupi NumPy 1.x sistem yang dipakai saat
-            # cv_bridge dan torch dikompilasi; dist-packages sistem didahulukan.
-            additional_env={
-                'PYTHONPATH': '/usr/lib/python3/dist-packages' + os.pathsep
-                + os.environ.get('PYTHONPATH', ''),
-            },
-        ))
+        actions.append(yolo_node(model, vision_fps))
 
     return actions
 

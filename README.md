@@ -259,6 +259,22 @@ Hasil 5 menit di lapangan KRSBI:
 - Dua gol (170 s dan 260 s). Pemain 2 sempat jatuh sekali.
 - Error lokalisasi median 2 / 4 / 7 cm, p90 4 / 14 / 19 cm.
 
+Dengan kamera dan YOLO (`vision:=yolo`, model `sim_krsbi`, kamera 640×360 dan YOLO 4 FPS
+per robot, landmark lokalisasi dari kamera seperti di robot asli):
+
+```bash
+ros2 launch aroc_sim_bridge team.launch.py gui:=false vision:=yolo   # model:=, vision_fps:=
+```
+
+Hasil 6 menit (YOLO 2–4 FPS per robot di laptop):
+- Peran stabil: kiper 100%, striker 100%, defender 92%. Dua striker 0%, tanpa striker 0%.
+- Error lokalisasi median: kiper 10 cm, defender 24 cm, striker 98 cm (maksimum 2.4 m).
+- Tanpa gol (bola sampai x = 4.2 m). Defender jatuh sekali.
+- Striker paling buruk karena kepalanya terus mengikuti bola saat mengejar, jadi jarang melihat
+  landmark (status UNCERTAIN separuh waktu) dan pose hanya dari odometri. Dengan landmark
+  ground truth hal ini tidak terlihat (median 2–7 cm), karena landmark di FOV selalu
+  "terdeteksi".
+
 ## Lapangan KRSBI
 
 `KrsbiField.proto` mengikuti Buku Pedoman KRI 2023 Tabel 2 (2024 sama):
