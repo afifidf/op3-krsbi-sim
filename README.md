@@ -279,17 +279,23 @@ Hasil 6 menit (YOLO 2–4 FPS per robot di laptop):
   ground truth hal ini tidak terlihat (median 2–7 cm), karena landmark di FOV selalu
   "terdeteksi".
 
-Lirikan landmark striker (GoNasional `striker.glance_*`): tiap 8 s saat tidak TRACKING atau
-tidak terlokalisasi, selain itu tiap 15 s. Di dekat bola robot berhenti sebentar untuk
-melirik; lirikan mulai dari baris scan atas, lalu kepala kembali ke arah bola. Satu run 6 menit
-per versi, YOLO di-pin satu core per robot:
+Lirikan landmark striker (GoNasional `striker.glance_*`, sejak commit `9226b2c` gonasional-sim):
+tiap 8 s saat tidak TRACKING atau tidak terlokalisasi, selain itu tiap 15 s; di dekat bola
+robot berhenti sebentar; lirikan mulai dari baris scan atas, lalu kepala kembali ke bola.
+Diuji 3 run × 6 menit per versi, berselang-seling, YOLO di-pin satu core per robot. Error
+lokalisasi (median per run, dirata-rata; sampel saat jatuh tidak dihitung):
 
 | | Tanpa lirikan | Dengan lirikan |
 |---|---|---|
-| Error striker median / maks | 1.36 m / 4.78 m | 0.22 m / 0.61 m |
-| Sampel striker TRACKING | 1 / 36 | 29 / 36 |
-| Error kiper / defender median | 7 / 15 cm | 11 / 25 cm |
-| Bola terjauh (x) | 0.2 m | 1.9 m |
+| Striker median (sd antar run) | 0.38 m (0.06) | 0.46 m (0.06) |
+| Striker maks (rata-rata) | 0.79 m | 1.09 m |
+| Striker sampel TRACKING | 38% | 53% |
+| Kiper / defender median | 0.04 / 0.09 m | 0.07 / 0.36 m |
+| Gol total (3 run) | 4 | 2 |
+
+Lirikan menaikkan porsi TRACKING tapi tidak menurunkan error, dan berhenti di dekat bola
+memperlambat permainan. Satu run sebelumnya (1.36 m → 0.22 m) ternyata kebetulan: variasi
+antar run besar. Data dan skrip ada di `~/SKRIPSI/data_sim/glance/`.
 
 ## Lapangan KRSBI
 
